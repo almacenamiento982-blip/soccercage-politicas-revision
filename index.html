@@ -52,13 +52,14 @@ footer ul{padding-left:18px;margin:4px 0}footer li{margin:5px 0;overflow-wrap:an
 .editing .e-t,.editing .e-b{background:#FFFBEF;border-radius:8px;padding:6px 10px;outline:1px solid #e7d7ac;min-height:30px;overflow-wrap:anywhere}
 .editing .e-t:focus,.editing .e-b:focus{outline:2px solid #8A6A24}
 .editing .b-edit{background:linear-gradient(135deg,#EBD293,#D2AE62 48%,#B38B40)}
+#saved{display:block;color:var(--gold2);font-size:12.5px;min-height:18px}
 </style>
 </head>
 <body>
 <header><div>
 <small>Soccer Cage Store · propuesta para revisar</small>
 <h1>Políticas, términos y privacidad</h1>
-<p>Eduardo, puedes <b>cambiar cualquier texto</b> con el botón <b>Editar texto</b> de cada apartado, o agregar apartados nuevos. Responde además las preguntas de los recuadros dorados. Todo se va guardando en este aparato. Al final pulsa <b>Enviar respuestas</b>. Nada de esto está publicado en la tienda todavía.</p>
+<p>Eduardo, puedes <b>cambiar cualquier texto</b> con el botón <b>Editar texto</b> de cada apartado, o agregar apartados nuevos. Responde además las preguntas de los recuadros dorados. <b>Lo que cambies y respondas se guarda solo y el equipo puede verlo mientras avanzas.</b> Cuando termines, pulsa <b>Enviar respuestas</b> para avisar que ya está listo. Nada de esto está publicado en la tienda todavía.</p>
 </div></header>
 <main>
 <nav><a href="#p1">1. Cambios y envíos</a><a href="#p2">2. Términos</a><a href="#p3">3. Privacidad</a><a href="#fin">Enviar</a></nav>
@@ -153,7 +154,7 @@ footer ul{padding-left:18px;margin:4px 0}footer li{margin:5px 0;overflow-wrap:an
 <li>Datos que se recogen y servicios que los reciben: cómo funciona hoy la tienda.</li></ul>
 <p>Las reglas propuestas son una recomendación a partir de estas referencias. Los términos y condiciones son redacción propia, comparada con los documentos listados; no copian su texto.</p>
 </footer>
-<div class="bar"><div><span id="count" aria-live="polite"></span><button type="button" id="send">Enviar respuestas</button></div></div>
+<div class="bar"><div><span><span id="count" aria-live="polite"></span><small id="saved" aria-live="polite"></small></span><button type="button" id="send">Enviar respuestas</button></div></div>
 <script>
 (function () {
   var TITLES = {"stock":"1. Si una talla no está en bodega, ¿en cuánto tiempo la podemos enviar con seguridad?","campCancel":"2. Si un camp se cancela o cambia de fecha, ¿qué le ofrecemos al cliente?","noPickup":"3. Si el kit era para entregar en el camp y nadie lo recoge, ¿qué hacemos?","window":"4. ¿Cuántos días damos para cambios y devoluciones?","campExchange":"5. ¿Ofrecemos cambio de talla sin costo en el campamento?","mailExchange":"6. En un cambio de talla por correo, ¿quién paga los envíos?","returnShip":"7. En una devolución, ¿quién paga el envío de regreso?","fee":"8. ¿Cobramos algún cargo por devolver (cargo de reposición)?","signupKits":"9. Los kits que vienen incluidos en una inscripción, ¿qué condiciones tienen?","defect":"10. Producto con defecto o equivocado: ¿cuántos días damos para avisar?","support":"11. ¿Quién va a responder soporte@soccercagestore.com y en cuánto tiempo?","contact":"12. ¿El teléfono (305) 464-0952 y la dirección de Doral sirven para las tres tiendas?","okPolicies":"13. ¿Apruebas las políticas de cambios, devoluciones y envíos?","legal":"14. ¿Qué empresa figura como vendedora en los términos?","okTerms":"15. ¿Apruebas los términos y condiciones?","marketing":"16. ¿Usaremos el correo de quienes compran para enviarles promociones?","okPrivacy":"17. ¿Apruebas la política de privacidad?"};
@@ -288,6 +289,7 @@ footer ul{padding-left:18px;margin:4px 0}footer li{margin:5px 0;overflow-wrap:an
     document.getElementById('count').textContent = answered(v) + ' de ' + IDS.length + ' respondidas' + (k ? ' · ' + k + (k === 1 ? ' texto cambiado' : ' textos cambiados') : '');
     document.querySelectorAll('.q').forEach(function (q) { q.classList.toggle('done', !!(v[q.dataset.q] || v[q.dataset.q + '__c'])); });
     try { localStorage.setItem(STORE, JSON.stringify(v)); } catch (e) {}
+    scheduleDraft();
   }
   try {
     var saved = JSON.parse(localStorage.getItem(STORE) || '{}');
@@ -309,6 +311,49 @@ footer ul{padding-left:18px;margin:4px 0}footer li{margin:5px 0;overflow-wrap:an
     added().forEach(function (c) { lines.push('', 'APARTADO NUEVO en ' + c.parte, c.titulo, c.texto); });
     return lines.join('\n');
   }
+  function bundle() {
+    var v = values(), answers = {}, edits = changes(), extras = added();
+    IDS.forEach(function (id) { if (v[id] || v[id + '__c']) answers[id] = { pregunta: TITLES[id], respuesta: v[id] || '', comentario: v[id + '__c'] || '' }; });
+    if (v.extra) answers.otros = v.extra;
+    if (edits.length) answers.textos = edits;
+    if (extras.length) answers.nuevos = extras;
+    return answers;
+  }
+
+  /* ---------- Guardado automático: el equipo ve el avance aunque no se pulse "Enviar" ---------- */
+  var draftTimer = null, draftLast = null;
+  function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 2000); }
+  function status(text) { document.getElementById('saved').textContent = text; }
+  function device() {
+    var id = '';
+    try { id = localStorage.getItem('sc_revision_aparato') || ''; } catch (e) {}
+    if (!id) {
+      id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      try { localStorage.setItem('sc_revision_aparato', id); } catch (e) {}
+    }
+    return id;
+  }
+  var DEVICE = null;
+  function saveDraft(leaving) {
+    if (!key) return;
+    DEVICE = DEVICE || device();
+    var v = values(), answers = bundle(), saved = false;
+    try { saved = localStorage.getItem('sc_revision_guardado') === '1'; } catch (e) {}
+    if (!Object.keys(answers).length && !saved) return;
+    var body = JSON.stringify({ p_key: key, p_client: DEVICE, p_reviewer: v.reviewer || '', p_answers: answers });
+    if (body === draftLast) return;
+    fetch(URL_.replace('sc_submit_policy_review', 'sc_save_policy_draft'), { method: 'POST', keepalive: leaving === true && body.length < 60000, headers: { 'Content-Type': 'application/json', apikey: APIKEY }, body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r || !r.ok) return status('Guardado solo en este aparato');
+        draftLast = body;
+        try { localStorage.setItem('sc_revision_guardado', '1'); } catch (e) {}
+        status('✓ Guardado');
+      })
+      .catch(function () { status('Sin conexión: guardado en este aparato'); });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveDraft(true); });
+
   function show(ok, text) {
     var r = document.getElementById('result');
     r.className = 'result ' + (ok ? 'ok' : 'bad');
@@ -321,11 +366,7 @@ footer ul{padding-left:18px;margin:4px 0}footer li{margin:5px 0;overflow-wrap:an
     if (n < IDS.length && !window.confirm('Faltan ' + (IDS.length - n) + ' preguntas. ¿Enviar así? Luego puedes completar y volver a enviar.')) return;
     var buttons = [document.getElementById('send'), document.getElementById('send2')];
     buttons.forEach(function (b) { b.disabled = true; b.textContent = 'Enviando…'; });
-    var answers = {};
-    IDS.forEach(function (id) { if (v[id] || v[id + '__c']) answers[id] = { pregunta: TITLES[id], respuesta: v[id] || '', comentario: v[id + '__c'] || '' }; });
-    if (v.extra) answers.otros = v.extra;
-    if (edits.length) answers.textos = edits;
-    if (extras.length) answers.nuevos = extras;
+    var answers = bundle();
     fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: APIKEY }, body: JSON.stringify({ p_key: key, p_reviewer: v.reviewer || '', p_answers: answers }) })
       .then(function (r) { return r.json(); })
       .then(function (r) {
